@@ -11,7 +11,6 @@ const fs = require("fs");
 const app = express();
 const port = 8000;
 
-// Create uploads directories if they don't exist
 const uploadsDirs = ["admins", "categories", "blogs"];
 uploadsDirs.forEach((dir) => {
   const dirPath = path.join(__dirname, "uploads", dir);
@@ -20,13 +19,11 @@ uploadsDirs.forEach((dir) => {
   }
 });
 
-// Database connection
 mongoose
   .connect("mongodb://127.0.0.1/blog-admin-db")
   .then(() => console.log("DB connected"))
   .catch((err) => console.log("DB connection error:", err));
 
-// View engine setup
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
@@ -36,7 +33,6 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/assets", express.static(path.join(__dirname, "public/assets")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Session setup
 app.use(
   session({
     name: "blog-admin",
@@ -49,12 +45,10 @@ app.use(
   })
 );
 
-// Passport setup - only one instance
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(passport.setAuthenticatedUser);
 
-// Flash messages setup
 app.use(flash());
 app.use((req, res, next) => {
   res.locals.flash = {
@@ -64,11 +58,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// Import routes
 const mainRouter = require("./routes");
 const userRoutes = require("./routes/userRoutes");
 
-// Use the main router
 app.use("/", mainRouter);
 app.use("/user", userRoutes);
 

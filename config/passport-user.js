@@ -3,7 +3,6 @@ const LocalStrategy = require("passport-local").Strategy;
 const User = require("../models/User");
 const bcrypt = require("bcrypt");
 
-// Local strategy for users
 passport.use(
   "user-local",
   new LocalStrategy(
@@ -26,7 +25,6 @@ passport.use(
   )
 );
 
-// Middleware to check user authentication
 passport.checkUserAuthentication = (req, res, next) => {
   if (req.isAuthenticated() && req.user && req.user.name) {
     return next();

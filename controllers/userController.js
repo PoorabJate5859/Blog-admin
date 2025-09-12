@@ -34,7 +34,6 @@ module.exports.loginPage = (req, res) => {
 };
 
 module.exports.login = async (req, res) => {
-  // Handled by passport local strategy
   return res.redirect("/user/profile");
 };
 

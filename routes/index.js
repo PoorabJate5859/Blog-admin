@@ -5,7 +5,6 @@ const adminController = require("../controllers/adminController");
 
 console.log("Main router loaded");
 
-// Login routes
 router.get("/login", adminController.loginpage);
 router.post(
   "/login",
@@ -15,12 +14,10 @@ router.post(
   })
 );
 
-// Redirect the home page to the admin login page
 router.get("/", (req, res) => {
   return res.redirect("/login");
 });
 
-// Use the specific routers for each section
 router.use("/admin", passport.checkAuthentication, require("./adminRoutes"));
 router.use(
   "/category",
