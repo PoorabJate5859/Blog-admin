@@ -2,6 +2,7 @@ const Admin = require("../models/Admin");
 const path = require("path");
 const fs = require("fs");
 const bcrypt = require("bcrypt");
+const { deleteFileFromS3 } = require("../config/aws-s3");
 
 module.exports.loginpage = (req, res) => {
   return res.render("login");
@@ -121,12 +122,17 @@ module.exports.deleteAdmin = async (req, res) => {
 
     if (adminData) {
       if (adminData.profileImage) {
-        let imgPath = path.join(__dirname, "..", adminData.profileImage);
-        try {
-          fs.unlinkSync(imgPath);
-          console.log("Profile image file deleted successfully");
-        } catch (err) {
-          console.log("Error while deleting profile image:", err);
+        // Delete from S3 if it's an S3 URL, otherwise delete from local storage
+        if (adminData.profileImage.startsWith("https://")) {
+          await deleteFileFromS3(adminData.profileImage);
+        } else {
+          let imgPath = path.join(__dirname, "..", adminData.profileImage);
+          try {
+            fs.unlinkSync(imgPath);
+            console.log("Profile image file deleted successfully");
+          } catch (err) {
+            console.log("Error while deleting profile image:", err);
+          }
         }
       }
 
@@ -180,14 +186,19 @@ module.exports.updateAdminData = async (req, res) => {
 
       if (req.file) {
         if (adminData.profileImage) {
-          let imgPath = path.join(__dirname, "..", adminData.profileImage);
-          try {
-            fs.unlinkSync(imgPath);
-          } catch (err) {
-            console.log("Error while deleting old profile image:", err);
+          // Delete old image from S3 if it's an S3 URL, otherwise delete from local storage
+          if (adminData.profileImage.startsWith("https://")) {
+            await deleteFileFromS3(adminData.profileImage);
+          } else {
+            let imgPath = path.join(__dirname, "..", adminData.profileImage);
+            try {
+              fs.unlinkSync(imgPath);
+            } catch (err) {
+              console.log("Error while deleting old profile image:", err);
+            }
           }
         }
-        updatedData.profileImage = Admin.adPath + "/" + req.file.filename;
+        updatedData.profileImage = req.file.location; // S3 URL
       }
 
       await Admin.findByIdAndUpdate(adminId, updatedData);
@@ -224,7 +235,7 @@ module.exports.insertAdminData = async (req, res) => {
   try {
     let imagePath = "";
     if (req.file) {
-      imagePath = Admin.adPath + "/" + req.file.filename;
+      imagePath = req.file.location; // S3 URL
     } else {
       req.flash("error", "Profile image is required.");
       return res.redirect(req.get("Referrer") || "/");
@@ -233,7 +244,8 @@ module.exports.insertAdminData = async (req, res) => {
     const adminExists = await Admin.findOne({ email: req.body.email });
 
     if (adminExists) {
-      fs.unlinkSync(path.join(__dirname, "..", imagePath));
+      // Delete uploaded file from S3 if admin already exists
+      await deleteFileFromS3(imagePath);
       req.flash("error", "Admin with this email already exists.");
       return res.redirect(req.get("Referrer") || "/");
     }

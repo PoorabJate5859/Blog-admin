@@ -43,19 +43,79 @@ By default the app connects to `mongodb://127.0.0.1/blog-admin-db` and listens o
 
 ### Environment Configuration
 
-Current defaults are hardcoded in `index.js`:
+The app now uses environment variables with fallback defaults:
 
-- MongoDB URI: `mongodb://127.0.0.1/blog-admin-db`
-- Session cookie name: `blog-admin`
-- Session secret: `your-secret-key`
+- `MONGODB_URI` (default: `mongodb://127.0.0.1/blog-admin-db`)
+- `PORT` (default: `8000`)
+- `SESSION_SECRET` (default: `supersecret`)
 
-For production, switch these to environment variables and set secure cookie/session options.
+For local development, create a `.env` file in the root directory:
+
+```bash
+MONGODB_URI=mongodb://127.0.0.1/blog-admin-db
+PORT=8000
+SESSION_SECRET=your-secret-key
+```
+
+For production deployment, set these as environment variables in your hosting platform.
+
+## Vercel Deployment
+
+This project is configured for deployment on Vercel:
+
+### Prerequisites
+
+1. Vercel account
+2. MongoDB Atlas cluster (for production database)
+
+### Deployment Steps
+
+1. **Fork/Clone this repository**
+
+2. **Set up MongoDB Atlas:**
+
+   - Create a MongoDB Atlas account
+   - Create a new cluster
+   - Get your connection string (format: `mongodb+srv://username:password@cluster.mongodb.net/blog-admin-db`)
+
+3. **Deploy to Vercel:**
+
+   ```bash
+   npm install -g vercel
+   vercel
+   ```
+
+   Or connect your GitHub repository directly in Vercel dashboard.
+
+4. **Configure Environment Variables in Vercel:**
+
+   - Go to your project settings in Vercel dashboard
+   - Navigate to "Environment Variables"
+   - Add the following variables:
+     - `MONGODB_URI`: Your MongoDB Atlas connection string
+     - `SESSION_SECRET`: A secure random string for session management
+     - `NODE_ENV`: Set to `production`
+     - `AWS_ACCESS_KEY_ID`: Your AWS access key ID
+     - `AWS_SECRET_ACCESS_KEY`: Your AWS secret access key
+     - `AWS_REGION`: Your AWS region (e.g., `us-east-1`)
+     - `S3_BUCKET_NAME`: Your S3 bucket name for file uploads
+
+5. **Redeploy:**
+   - After adding environment variables, trigger a new deployment
+
+### Important Notes for Vercel Deployment
+
+- **File Uploads**: The app now uses AWS S3 for file uploads in production. Configure AWS credentials in Vercel environment variables.
+- **Database**: Use MongoDB Atlas or another cloud MongoDB service for production.
+- **Sessions**: Secure cookies are configured for production with HTTPS requirements.
+- **AWS S3 Setup**: Create an S3 bucket and configure the required environment variables for file uploads to work.
 
 ### Scripts
 
 ```json
 {
-  "start": "nodemon index.js"
+  "start": "node index.js",
+  "dev": "nodemon index.js"
 }
 ```
 

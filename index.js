@@ -1,3 +1,8 @@
+// Load environment variables for local development
+if (process.env.NODE_ENV !== "production") {
+  require("dotenv").config();
+}
+
 const express = require("express");
 const path = require("path");
 const mongoose = require("mongoose");
@@ -9,7 +14,10 @@ const flash = require("connect-flash");
 const fs = require("fs");
 
 const app = express();
-const port = 8000;
+const port = process.env.PORT || 8000;
+
+// Trust proxy for production deployment
+app.set("trust proxy", 1);
 
 const uploadsDirs = ["admins", "categories", "blogs"];
 uploadsDirs.forEach((dir) => {
@@ -20,7 +28,7 @@ uploadsDirs.forEach((dir) => {
 });
 
 mongoose
-  .connect("mongodb://127.0.0.1/blog-admin-db")
+  .connect(process.env.MONGODB_URI || "mongodb://127.0.0.1/blog-admin-db")
   .then(() => console.log("DB connected"))
   .catch((err) => console.log("DB connection error:", err));
 
@@ -36,11 +44,14 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 app.use(
   session({
     name: "blog-admin",
-    secret: "your-secret-key",
+    secret: process.env.SESSION_SECRET || "supersecret",
     resave: false,
     saveUninitialized: false,
     cookie: {
       maxAge: 1000 * 60 * 100,
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     },
   })
 );
@@ -64,7 +75,31 @@ const userRoutes = require("./routes/userRoutes");
 app.use("/", mainRouter);
 app.use("/user", userRoutes);
 
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error("Error:", err.stack);
+  res.status(500).render("error", {
+    message:
+      process.env.NODE_ENV === "production"
+        ? "Something went wrong!"
+        : err.message,
+    error: process.env.NODE_ENV === "production" ? {} : err,
+  });
+});
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).render("error", {
+    message: "Page not found",
+    error: {},
+  });
+});
+
 app.listen(port, (err) => {
-  if (err) console.log("Server error");
+  if (err) {
+    console.error("Server error:", err);
+    process.exit(1);
+  }
   console.log(`Server is running on port: ${port}`);
+  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
 });

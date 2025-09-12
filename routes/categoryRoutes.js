@@ -2,25 +2,15 @@ const express = require("express");
 const router = express.Router();
 const categoryController = require("../controllers/categoryController");
 const Category = require("../models/category");
-const multer = require("multer");
-const path = require("path");
+const { upload } = require("../config/aws-s3");
 
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, "..", Category.catPath));
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + "-" + uniqueSuffix);
-  },
-});
-
-const upload = multer({ storage: storage }).single("profileImage");
+// Use S3 upload middleware for category images
+const categoryUpload = upload.single("profileImage");
 
 router.get("/add-category", categoryController.add_category);
 router.post(
   "/insert-category-data",
-  upload,
+  categoryUpload,
   categoryController.insertCategoryData
 );
 router.get("/view-category", categoryController.view_category);
@@ -28,7 +18,7 @@ router.get("/delete-category/:id", categoryController.deleteCategory);
 router.get("/update-category/:id", categoryController.update_category);
 router.post(
   "/update-category-data",
-  upload,
+  categoryUpload,
   categoryController.updateCategoryData
 );
 

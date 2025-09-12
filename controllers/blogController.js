@@ -2,6 +2,7 @@ const Blog = require("../models/blog");
 const Category = require("../models/category");
 const fs = require("fs");
 const path = require("path");
+const { deleteFileFromS3 } = require("../config/aws-s3");
 
 module.exports.add_blog = async (req, res) => {
   try {
@@ -22,8 +23,7 @@ module.exports.insertBlogData = async (req, res) => {
       req.flash("error", "Blog image is required");
       return res.redirect("back");
     }
-    let imagePath = Blog.blogPath + "/" + req.file.filename;
-    req.body.blogImage = imagePath;
+    req.body.blogImage = req.file.location; // S3 URL
     req.body.authorName = req.body.authorName;
     req.body.author = req.user._id;
     let blog = await Blog.create(req.body);
@@ -56,7 +56,12 @@ module.exports.deleteBlog = async (req, res) => {
   try {
     let blog = await Blog.findById(req.params.id);
     if (blog.blogImage) {
-      fs.unlinkSync(path.join(__dirname, "..", blog.blogImage));
+      // Delete from S3 if it's an S3 URL, otherwise delete from local storage
+      if (blog.blogImage.startsWith("https://")) {
+        await deleteFileFromS3(blog.blogImage);
+      } else {
+        fs.unlinkSync(path.join(__dirname, "..", blog.blogImage));
+      }
     }
     await Blog.findByIdAndDelete(req.params.id);
     req.flash("success", "Blog post deleted successfully");
@@ -87,9 +92,14 @@ module.exports.updateBlogData = async (req, res) => {
     if (req.file) {
       let oldBlog = await Blog.findById(req.body.id);
       if (oldBlog.blogImage) {
-        fs.unlinkSync(path.join(__dirname, "..", oldBlog.blogImage));
+        // Delete old image from S3 if it's an S3 URL, otherwise delete from local storage
+        if (oldBlog.blogImage.startsWith("https://")) {
+          await deleteFileFromS3(oldBlog.blogImage);
+        } else {
+          fs.unlinkSync(path.join(__dirname, "..", oldBlog.blogImage));
+        }
       }
-      req.body.blogImage = Blog.blogPath + "/" + req.file.filename;
+      req.body.blogImage = req.file.location; // S3 URL
     }
     await Blog.findByIdAndUpdate(req.body.id, req.body);
     req.flash("success", "Blog post updated successfully");

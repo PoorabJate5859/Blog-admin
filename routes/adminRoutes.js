@@ -2,20 +2,10 @@ const express = require("express");
 const router = express.Router();
 const passport = require("passport");
 const adminController = require("../controllers/adminController");
-const multer = require("multer");
-const path = require("path");
+const { upload } = require("../config/aws-s3");
 
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, "..", "uploads/admins"));
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + "-" + uniqueSuffix);
-  },
-});
-
-const upload = multer({ storage: storage }).single("profileImage");
+// Use S3 upload middleware for admin profile images
+const adminUpload = upload.single("profileImage");
 
 router.get("/", (req, res) => {
   return res.redirect("/admin/dashboard");
@@ -28,7 +18,7 @@ router.get(
 );
 router.post(
   "/insertAdminData",
-  upload,
+  adminUpload,
   passport.checkAuthentication,
   adminController.insertAdminData
 );
@@ -50,7 +40,7 @@ router.get(
 );
 router.post(
   "/update-admin-data",
-  upload,
+  adminUpload,
   passport.checkAuthentication,
   adminController.updateAdminData
 );
